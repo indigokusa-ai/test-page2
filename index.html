@@ -41,14 +41,14 @@
       border-radius: 8px;
       cursor: pointer;
     }
-    .btn:hover {
-      background-color: #0052cc;
-    }
     button.btn {
       background-color: #333333;
     }
-    button.btn:hover {
-      background-color: #111111;
+    #status-msg {
+      margin-top: 16px;
+      font-size: 14px;
+      color: #d93025;
+      font-weight: bold;
     }
   </style>
 </head>
@@ -58,25 +58,43 @@
     <h1>TEST PAGE</h1>
     <div class="button-group">
       <a href="https://daum.net" target="_top" class="btn">홈페이지 바로가기</a>
-      
-      <!-- 1. 버튼 위치: 기존 닫기 버튼 자리에 class="btn"을 추가하여 교체 -->
       <button type="button" class="btn" onclick="goBackToAuth()">인증하기</button>
     </div>
+    <!-- alert 대신 화면에 상태를 표시할 영역 -->
+    <p id="status-msg"></p>
   </div>
 
-  <!-- 2. 스크립트 위치: </body> 태그 바로 위 기존 스크립트 자리에 교체 -->
   <script>
     function goBackToAuth() {
-      const urlParams = new URLSearchParams(window.location.search);
-      const returnUrl = urlParams.get('return_url');
+      const msgBox = document.getElementById('status-msg');
+      
+      // 현재 창과 부모 창(iframe일 경우) 모두에서 return_url 탐색
+      let urlParams = new URLSearchParams(window.location.search);
+      let returnUrl = urlParams.get('return_url');
+
+      if (!returnUrl && window.parent !== window) {
+        try {
+          urlParams = new URLSearchParams(window.parent.location.search);
+          returnUrl = urlParams.get('return_url');
+        } catch (e) {
+          // 도메인이 다를 경우 부모 URL 접근 제한 무시
+        }
+      }
 
       if (returnUrl) {
-        // 원래 QR 주소(제품 시리얼 번호 등)에 'from_partner=1'을 붙여 당사 인증 페이지로 복귀
         const decodedUrl = decodeURIComponent(returnUrl);
         const separator = decodedUrl.includes('?') ? '&' : '?';
-        window.location.href = decodedUrl + separator + 'from_partner=1';
+        const targetUrl = decodedUrl + separator + 'from_partner=1';
+        
+        msgBox.style.color = '#0066ff';
+        msgBox.textContent = '인증 페이지로 이동 중입니다...';
+        
+        // iframe 내부가 아닌 최상위 창 전체를 이동시킴
+        window.top.location.href = targetUrl;
       } else {
-        alert('당사 인증 페이지 주소 정보가 없습니다.');
+        // alert 대신 화면 텍스트로 안내
+        msgBox.style.color = '#d93025';
+        msgBox.textContent = '당사 인증 페이지 주소(return_url) 정보가 없습니다.';
       }
     }
   </script>
